@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     # Gemini is the main model. Model names change, so check the list if you get a 404
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.8-flash"
+    gemini_fallback_model: str = "gemini-3.1-flash-lite"
     # max Gemini calls per day, keeps us inside the free tier
     gemini_daily_limit: int = 200
 
