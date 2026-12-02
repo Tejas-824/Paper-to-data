@@ -24,7 +24,7 @@ def _load_images(path: Path):
 
 
 def _read(img, lang: str) -> str:
-    return pytesseract.image_to_string(img, lang=lang)
+    return pytesseract.image_to_string(img, lang=lang, config="--psm 6")
 
 
 def ocr_text(path: Path) -> str:

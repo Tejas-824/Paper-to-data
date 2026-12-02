@@ -16,8 +16,10 @@ def parse_json(raw: str) -> dict | None:
 
 
 def _squash(value) -> str:
-    # lowercase and no spaces, so "AB 123" matches "ab123"
-    return re.sub(r"\s+", "", str(value).lower())
+    # lowercase, no spaces, and look-alike characters treated as the same,
+    # so a repaired "09AB" still matches OCR text that says "O9AB"
+    text = re.sub(r"\s+", "", str(value).lower())
+    return text.replace("o", "0").replace("i", "1").replace("l", "1")
 
 
 def missing_in_source(fields: dict, text: str, names: list[str]) -> list[dict]:
