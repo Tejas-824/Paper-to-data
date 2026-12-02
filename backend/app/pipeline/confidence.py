@@ -16,6 +16,6 @@ def field_scores(fields: dict, issues: list[dict]) -> dict:
     return scores
 
 
-def overall_score(scores: dict) -> float:
-    values = [scores.get(name, 0.0) for name in KEY_FIELDS]
+def overall_score(scores: dict, key_fields: list[str]) -> float:
+    values = [scores.get(name, 0.0) for name in key_fields]
     return round(sum(values) / len(values), 2)

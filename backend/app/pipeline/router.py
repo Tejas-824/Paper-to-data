@@ -1,6 +1,6 @@
 from pathlib import Path
 
-import fitz
+import pymupdf as fitz
 
 # if a page has fewer characters than this, we treat it as an image
 MIN_CHARS_PER_PAGE = 30

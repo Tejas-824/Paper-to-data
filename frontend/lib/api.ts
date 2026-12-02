@@ -38,6 +38,24 @@ export type Summary = {
   fallback_rate: number;
 };
 
+export type RunSummary = {
+  run_id: string;
+  version: string;
+  doc_type: string;
+  n_docs: number;
+  field_accuracy: number;
+  automation_rate: number;
+  silent_error_rate: number;
+  avg_cost: number;
+  fallback_rate: number;
+  avg_seconds: number;
+  created_at: string;
+};
+
+export type RunRow = { pdf_kind: string; field: string; accuracy: number; n_docs: number };
+
+export type SamplingStats = { sampled_reviewed: number; changed: number; error_rate: number };
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${path}`, { cache: "no-store", ...options });
   if (!res.ok) {
@@ -48,15 +66,21 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  upload: (file: File) => {
+  upload: (file: File, docType: string) => {
     const form = new FormData();
     form.append("file", file);
-    form.append("doc_type", "invoice");
+    form.append("doc_type", docType);
     return request<DocSummary>("/documents", { method: "POST", body: form });
   },
   documents: () => request<DocSummary[]>("/documents"),
   document: (id: number) => request<DocDetail>(`/documents/${id}`),
   remove: (id: number) => request<void>(`/documents/${id}`, { method: "DELETE" }),
+  setType: (id: number, docType: string) =>
+    request(`/documents/${id}/type`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ doc_type: docType }),
+    }),
   queue: () => request<DocSummary[]>("/review/queue"),
   submitReview: (id: number, fields: Record<string, any>) =>
     request(`/review/${id}`, {
@@ -65,4 +89,7 @@ export const api = {
       body: JSON.stringify({ fields }),
     }),
   summary: () => request<Summary>("/evals/summary"),
+  runs: () => request<RunSummary[]>("/evals/runs"),
+  run: (runId: string) => request<RunRow[]>(`/evals/runs/${runId}`),
+  sampling: () => request<SamplingStats>("/evals/sampling"),
 };

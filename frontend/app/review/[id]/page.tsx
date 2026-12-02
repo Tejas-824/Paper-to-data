@@ -2,23 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
 import { api, DocDetail } from "@/lib/api";
-
-const FIELDS = [
-  ["invoice_number", "Invoice number"],
-  ["invoice_date", "Date (YYYY-MM-DD)"],
-  ["seller_name", "Seller"],
-  ["seller_gstin", "Seller GSTIN"],
-  ["buyer_name", "Buyer"],
-  ["buyer_gstin", "Buyer GSTIN"],
-  ["subtotal", "Subtotal"],
-  ["cgst", "CGST"],
-  ["sgst", "SGST"],
-  ["igst", "IGST"],
-  ["total_amount", "Total"],
-];
-
-const NUMBER_FIELDS = ["subtotal", "cgst", "sgst", "igst", "total_amount"];
+import { FIELDS } from "@/lib/fields";
 
 export default function ReviewPage() {
   const { id } = useParams<{ id: string }>();
@@ -30,18 +16,28 @@ export default function ReviewPage() {
   useEffect(() => {
     api.document(Number(id)).then((data) => {
       setDoc(data);
-      setForm(data.extraction?.fields ?? {});
+      const start: Record<string, any> = { ...(data.extraction?.fields ?? {}) };
+      // lists become "a, b, c" so they can be typed in one box
+      for (const f of FIELDS[data.doc_type] ?? []) {
+        if (f.kind === "list") start[f.key] = (start[f.key] ?? []).join(", ");
+      }
+      setForm(start);
     });
   }, [id]);
 
   async function handleSave() {
+    if (!doc) return;
     setSaving(true);
-    // empty box means null, number boxes become real numbers
     const cleaned: Record<string, any> = { ...form };
-    for (const [key] of FIELDS) {
-      const value = cleaned[key];
-      if (value === "" || value === undefined) cleaned[key] = null;
-      else if (NUMBER_FIELDS.includes(key)) cleaned[key] = Number(value);
+    for (const f of FIELDS[doc.doc_type] ?? []) {
+      const value = cleaned[f.key];
+      if (f.kind === "list") {
+        cleaned[f.key] = String(value ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+      } else if (value === "" || value === undefined || value === null) {
+        cleaned[f.key] = null; // empty box means null
+      } else if (f.kind === "number") {
+        cleaned[f.key] = Number(value);
+      }
     }
     await api.submitReview(Number(id), cleaned);
     router.push("/review");
@@ -49,20 +45,33 @@ export default function ReviewPage() {
 
   if (!doc) return <p className="text-slate-500">Loading...</p>;
 
-  const confidence = doc.extraction?.confidence ?? {};
+  // classifier was unsure, so there is nothing to review yet
+  if (!doc.extraction) {
+    return (
+      <div className="mx-auto max-w-xl rounded-xl bg-amber-50 p-6 text-amber-800">
+        <p>{doc.error ?? "This document has not been read yet."}</p>
+        <Link href={`/documents/${doc.id}`} className="mt-3 inline-block font-semibold underline">
+          Go to the document page
+        </Link>
+      </div>
+    );
+  }
+
+  const confidence = doc.extraction.confidence;
+  const fieldList = FIELDS[doc.doc_type] ?? [];
 
   return (
     <div className="mx-auto max-w-2xl">
       <h1 className="text-2xl font-bold">Review: {doc.name}</h1>
 
-      {doc.extraction?.issues.map((issue, i) => (
+      {doc.extraction.issues.map((issue, i) => (
         <p key={i} className="mt-3 rounded-lg bg-amber-50 px-4 py-2 text-sm text-amber-800">
           ⚠ {issue.message}
         </p>
       ))}
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
-        {FIELDS.map(([key, label]) => {
+        {fieldList.map(({ key, label }) => {
           const unsure = (confidence[key] ?? 0) < 0.8;
           return (
             <label key={key} className="block">

@@ -10,13 +10,14 @@ export default function UploadPage() {
   const [dragging, setDragging] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [docType, setDocType] = useState("auto");
 
   async function handleUpload() {
     if (!file) return;
     setLoading(true);
     setError("");
     try {
-      const doc = await api.upload(file);
+      const doc = await api.upload(file, docType);
       router.push(`/documents/${doc.id}`);
     } catch (e: any) {
       setError(e.message);
@@ -26,7 +27,7 @@ export default function UploadPage() {
 
   return (
     <div className="mx-auto max-w-xl">
-      <h1 className="text-2xl font-bold">Upload an invoice</h1>
+      <h1 className="text-2xl font-bold">Upload a document</h1>
       <p className="mt-1 text-slate-500">
         PDF, JPG or PNG up to 10 MB. We read it, and you only check what we are unsure about.
       </p>
@@ -54,6 +55,19 @@ export default function UploadPage() {
           onChange={(e) => setFile(e.target.files?.[0] ?? null)}
         />
       </label>
+
+      <div className="mt-4">
+        <span className="text-sm font-medium text-slate-600">Document type</span>
+        <select
+          value={docType}
+          onChange={(e) => setDocType(e.target.value)}
+          className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-400"
+        >
+          <option value="auto">Auto detect</option>
+          <option value="invoice">Invoice</option>
+          <option value="resume">Resume</option>
+        </select>
+      </div>
 
       {error && (
         <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>

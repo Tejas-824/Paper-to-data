@@ -1,0 +1,61 @@
+name: evals
+
+on:
+  pull_request:
+    paths:
+      - "backend/app/pipeline/**"
+      - "backend/app/validators/**"
+      - "backend/app/schemas/**"
+      - "evals/**"
+  workflow_dispatch:
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+
+    # CI needs a database too. GitHub starts one for us, nothing to install locally
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: papertodata
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/papertodata
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: System packages
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-hin libgl1
+
+      - name: Python packages
+        run: pip install -r backend/requirements.txt
+
+      - name: Create tables
+        working-directory: backend
+        run: alembic upgrade head
+
+      - name: Unit tests
+        working-directory: backend
+        run: pytest
+
+      - name: Make test documents
+        run: python evals/generate_invoices.py --count 12
+
+      - name: Run evals
+        working-directory: backend
+        # sleep keeps us under the free tier rate limit
+        run: python ../evals/run_evals.py --type invoice --providers gemini --min-accuracy 0.8 --sleep 6

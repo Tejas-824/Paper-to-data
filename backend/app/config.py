@@ -13,11 +13,18 @@ class Settings(BaseSettings):
     max_attempts: int = 3
     poll_seconds: int = 2
 
-    # models
+    # models (Ollama is optional now, only used if you add it back to providers)
     ollama_url: str = "http://localhost:11434"
     ollama_model: str = "qwen2.5:3b"
+
+    # Gemini is the main model. Model names change, so check the list if you get a 404
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"  # model names change, check the current one
+    gemini_model: str = "gemini-3.8-flash"
+    # max Gemini calls per day, keeps us inside the free tier
+    gemini_daily_limit: int = 200
+
+    # share of auto-approved documents a human still double-checks
+    sample_rate: float = 0.1
 
     # below this score, a human has to review the document
     confidence_threshold: float = 0.85

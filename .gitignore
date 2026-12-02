@@ -1,0 +1,38 @@
+# ---------- Secrets ----------
+.env
+.env.*
+!.env.example
+
+# ---------- Python ----------
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# ---------- Node / Next.js ----------
+node_modules/
+.next/
+out/
+build/
+next-env.d.ts
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.vercel
+
+# ---------- Project files ----------
+backend/storage/
+evals/datasets/
+evals/reports/
+
+# ---------- Editor and OS ----------
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log

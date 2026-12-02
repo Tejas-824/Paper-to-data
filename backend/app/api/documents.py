@@ -2,12 +2,14 @@ import hashlib
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.db.models import Document, Extraction, Review
 from app.db.session import get_db
+from app.pipeline.doc_types import DOC_TYPES
 from app.pipeline.guardrails.input_checks import check_pdf, check_upload
 from app.pipeline.router import detect_kind
 from app.queue.enqueue import enqueue
@@ -30,10 +32,14 @@ def _summary(doc: Document) -> dict:
 @router.post("", status_code=201)
 async def upload(
     file: UploadFile = File(...),
-    doc_type: str = Form("invoice"),
+    doc_type: str = Form("auto"),
     db: Session = Depends(get_db),
 ):
     content = await file.read()
+
+    if doc_type != "auto" and doc_type not in DOC_TYPES:
+        raise HTTPException(status_code=400, detail="Unknown document type")
+
     file_hash = hashlib.sha256(content).hexdigest()
 
     # same file uploaded before? just return the old one
@@ -115,3 +121,24 @@ def delete_document(doc_id: int, db: Session = Depends(get_db)):
     Path(doc.file_path).unlink(missing_ok=True)
     db.delete(doc)
     db.commit()
+
+
+class TypeChoice(BaseModel):
+    doc_type: str
+
+
+@router.post("/{doc_id}/type")
+def set_type(doc_id: int, body: TypeChoice, db: Session = Depends(get_db)):
+    if body.doc_type not in DOC_TYPES:
+        raise HTTPException(status_code=400, detail="Unknown document type")
+    doc = db.get(Document, doc_id)
+    if not doc:
+        raise HTTPException(status_code=404, detail="Document not found")
+
+    # put it back in the queue with the chosen type
+    doc.doc_type = body.doc_type
+    doc.status = "queued"
+    doc.error = None
+    enqueue(db, doc.id)
+    db.commit()
+    return _summary(doc)

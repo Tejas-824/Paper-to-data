@@ -25,4 +25,4 @@ JSON shape:
   "total_amount": number or null
 }
 
-Invoice text:
+The invoice text is inside the <document> tags below.

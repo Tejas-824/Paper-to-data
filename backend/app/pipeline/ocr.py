@@ -1,21 +1,23 @@
 from pathlib import Path
 
 import cv2
-import fitz
+import pymupdf as fitz
 import numpy as np
 import pytesseract
 
 from app.config import settings
 from app.pipeline.preprocess import clean_image
 
-pytesseract.pytesseract.tesseract_cmd = settings.tesseract_cmd
+# on Windows we point to the exe, on Linux "tesseract" is already on PATH
+if Path(settings.tesseract_cmd).exists():
+    pytesseract.pytesseract.tesseract_cmd = settings.tesseract_cmd
 
 
 def _load_images(path: Path):
     if path.suffix.lower() == ".pdf":
         with fitz.open(path) as pdf:
             for page in pdf:
-                png = page.get_pixmap(dpi=200).tobytes("png")
+                png = page.get_pixmap(dpi=300).tobytes("png")
                 yield cv2.imdecode(np.frombuffer(png, np.uint8), cv2.IMREAD_COLOR)
     else:
         yield cv2.imread(str(path))

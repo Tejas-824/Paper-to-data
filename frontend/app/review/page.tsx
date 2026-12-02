@@ -20,7 +20,7 @@ export default function ReviewQueuePage() {
 
       {queue.length === 0 ? (
         <p className="mt-8 rounded-2xl bg-emerald-50 p-6 text-center text-emerald-700">
-          🎉 All clear. Nothing needs review.
+          All clear. Nothing needs review.
         </p>
       ) : (
         <div className="mt-6 space-y-3">
