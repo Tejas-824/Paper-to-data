@@ -34,5 +34,10 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env")
 
+        # on Render there is no free worker, so the API runs it as a thread
+    run_worker_in_api: bool = False
+    # the Vercel site address, so the browser is allowed to call the API
+    frontend_url: str = ""
+
 
 settings = Settings()
