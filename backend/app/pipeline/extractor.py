@@ -16,6 +16,7 @@ from app.pipeline.llm_client import ask_gemini, ask_ollama
 from app.pipeline.ocr import ocr_text
 from app.pipeline.pdf_extract import extract_text
 from app.pipeline.sampling import should_sample
+from app.pipeline.guardrails.gstin_fix import fix_gstin
 
 PROMPTS = Path(__file__).parent / "prompts"
 
@@ -35,6 +36,9 @@ def _try_model(provider: str, prompt: str, text: str, dt: DocType, db, doc_id) -
 
     data = parse_json(raw)
     if data is None:
+        for key in ("seller_gstin", "buyer_gstin"):
+            if data.get(key):
+                data[key] = fix_gstin(str(data[key]))       
         return None
     try:
         parsed = dt.schema.model_validate(data)
